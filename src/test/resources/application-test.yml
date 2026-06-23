@@ -1,0 +1,9 @@
+# Perfil de teste.
+#
+# Os testes desta base sao unitarios e baseados em Mockito (sem contexto
+# Spring e sem banco de dados), portanto nenhuma configuracao de datasource
+# e necessaria aqui. Este arquivo existe apenas para fixar o perfil "test"
+# e desativar componentes como o DataSeeder.
+spring:
+  main:
+    banner-mode: off

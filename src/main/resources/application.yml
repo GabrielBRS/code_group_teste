@@ -1,0 +1,88 @@
+spring:
+  application:
+    name: code-group-teste
+  # Perfil padmindrao quando nada for passado: dev (H2 em memoria)
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    show-sql: false
+
+server:
+  port: 8080
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+logging:
+  level:
+    org.hibernate.SQL: info
+
+# =====================================================================
+# DEV  ->  H2 em memoria (zero infra, sobe sozinho)
+#          Flyway cria schema (V1) + seed (R__) a cada boot.
+# =====================================================================
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:codegroup;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate            # Flyway e dono do schema; Hibernate so confere
+    database-platform: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: true
+    # dev carrega schema + seed; o seed NAO existe em prod
+    locations: classpath:db/migration,classpath:db/seed
+  # Console web do H2 em http://localhost:8080/h2-console
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+# =====================================================================
+# PROD ->  PostgreSQL no 192.168.15.200 (sgt_telecom)
+#          Mesma V1 da migration roda contra o banco real.
+# =====================================================================
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:192.168.15.200}:${DB_PORT:5432}/${DB_NAME:sgt_telecom}
+    username: ${DB_USER:sgt}
+    password: ${DB_PASSWORD:sgt_dev_2026}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10           # bate com o max_connections = 10
+      connection-timeout: 5000        # connect_timeout_secs = 5 (em ms)
+  jpa:
+    hibernate:
+      ddl-auto: validate              # nunca deixar o Hibernate mexer no sgt_telecom
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+  flyway:
+    enabled: true
+    locations: classpath:db/migration   # so o schema, sem seed
+    # Se o sgt_telecom JA tiver outras tabelas (do gateway C++26),
+    # descomente para o Flyway aceitar um banco nao-vazio:
+    # baseline-on-migrate: true
+    # baseline-version: 0
