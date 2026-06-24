@@ -40,7 +40,7 @@ dependencies {
     // OpenAPI / Swagger UI (springdoc 3.x -> Spring Boot 4 line)
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${property("springdocVersion")}")
 
-// PostgreSQL driver
+    // PostgreSQL driver
     runtimeOnly("org.postgresql:postgresql")
     // H2 (perfil dev / testes em memoria)
     runtimeOnly("com.h2database:h2")
@@ -65,6 +65,10 @@ dependencies {
     testImplementation("org.testcontainers:postgresql")
 
     implementation("org.springframework.boot:spring-boot-starter-jdbc") // fix do @ServiceConnection no Boot 4
+
+    testImplementation("org.springframework.boot:spring-boot-data-jpa-test")
+
+    testImplementation("org.springframework.boot:spring-boot-jpa-test")
 
     tasks.withType<Test> {
         useJUnitPlatform()
