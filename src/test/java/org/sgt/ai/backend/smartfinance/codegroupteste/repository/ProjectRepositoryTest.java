@@ -4,8 +4,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.ActiveProfiles;
 
 import org.sgt.ai.backend.smartfinance.codegroupteste.domain.Member;
 import org.sgt.ai.backend.smartfinance.codegroupteste.domain.Project;
@@ -24,27 +25,27 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Slice de {@link ProjectRepository} sobre H2 em memoria.
+ * Slice de {@link ProjectRepository}.
  *
  * Diferente do MemberRepository (interface vazia), aqui ha JPQL proprio
  * (@Query) que SO se valida executando contra um banco real -- mockar seria
  * tautologico e nao exercitaria a query. Estes testes verificam os joins, os
  * filtros de status, o null-handling, o group by/coalesce e o count distinct.
  *
- * H2 + Flyway desabilitado + schema gerado pelo Hibernate (ddl-auto), pelos
- * mesmos motivos do MemberRepositoryTest. Todo o JPQL aqui e portavel (nao ha
- * SQL nativo), entao roda em H2 sem problema.
+ * Banco: H2 em MODE=PostgreSQL via perfil "test" (application-test.yml), com o
+ * Flyway aplicando o V1__init_schema.sql. Todo o JPQL aqui e portavel (nao ha
+ * SQL nativo), entao roda em H2 sem problema. @AutoConfigureTestDatabase(NONE)
+ * preserva o datasource configurado no perfil.
  *
- * Pre-requisitos no build (Boot 4 modularizado):
- *   testImplementation("org.springframework.boot:spring-boot-data-jpa-test")
- *   runtimeOnly("com.h2database:h2")   // ja presente
+ * Pacotes de teste no padrao Spring Boot 4 (modularizado):
+ *   - @DataJpaTest               -> org.springframework.boot.data.jpa.test.autoconfigure
+ *   - TestEntityManager          -> org.springframework.boot.jpa.test.autoconfigure
+ *   - @AutoConfigureTestDatabase -> org.springframework.boot.jdbc.test.autoconfigure
  */
 @DataJpaTest
-@TestPropertySource(properties = {
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
-@DisplayName("ProjectRepository :: slice @DataJpaTest (queries JPQL em H2)")
+@ActiveProfiles("test")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@DisplayName("ProjectRepository :: slice @DataJpaTest (queries JPQL em H2/Postgres)")
 class ProjectRepositoryTest {
 
     @Autowired

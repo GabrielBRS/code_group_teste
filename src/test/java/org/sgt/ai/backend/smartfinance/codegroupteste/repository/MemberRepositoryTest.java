@@ -4,8 +4,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.ActiveProfiles;
 
 import org.sgt.ai.backend.smartfinance.codegroupteste.domain.Member;
 
@@ -14,30 +15,28 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Slice de {@link MemberRepository} sobre H2 em memoria.
+ * Slice de {@link MemberRepository}.
  *
  * Por que NAO e Mockito puro: o repositorio nao tem metodos proprios (so
  * estende JpaRepository). Um teste unitario teria de mockar a propria classe
- * sob teste -> tautologico, sem valor. O caminho correto e o slice @DataJpaTest,
- * que sobe um JPA/Hibernate real e exercita o CRUD herdado + o mapeamento da
- * entidade {@link Member} (onde a cobertura efetivamente recai).
+ * sob teste -> tautologico. O caminho correto e o slice @DataJpaTest, que sobe
+ * um JPA/Hibernate real e exercita o CRUD herdado + o mapeamento da entidade
+ * {@link Member} contra o schema real.
  *
- * Por que H2 e nao Testcontainers: o H2 ja esta no classpath (runtimeOnly), o
- * @DataJpaTest o usa por padrao (datasource embedded), e assim evitamos Docker,
- * o testcontainers-bom e o bug de @ServiceConnection do Boot 4. Como o schema
- * Flyway e Postgres-flavored, desabilitamos o Flyway e deixamos o Hibernate
- * gerar o schema a partir da entidade (ddl-auto=create-drop).
+ * Banco: H2 em MODE=PostgreSQL via perfil "test" (application-test.yml). O
+ * Flyway aplica o V1__init_schema.sql e o Hibernate valida o mapeamento contra
+ * ele (ddl-auto=validate). @AutoConfigureTestDatabase(NONE) impede o @DataJpaTest
+ * de trocar esse datasource por um embedded generico.
  *
  * Pacotes de teste no padrao Spring Boot 4 (modularizado):
- *   - @DataJpaTest      -> org.springframework.boot.data.jpa.test.autoconfigure
- *   - TestEntityManager -> org.springframework.boot.jpa.test.autoconfigure
+ *   - @DataJpaTest               -> org.springframework.boot.data.jpa.test.autoconfigure
+ *   - TestEntityManager          -> org.springframework.boot.jpa.test.autoconfigure
+ *   - @AutoConfigureTestDatabase -> org.springframework.boot.jdbc.test.autoconfigure
  */
 @DataJpaTest
-@TestPropertySource(properties = {
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
-@DisplayName("MemberRepository :: slice @DataJpaTest (H2 em memoria)")
+@ActiveProfiles("test")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@DisplayName("MemberRepository :: slice @DataJpaTest (H2/Postgres + Flyway V1)")
 class MemberRepositoryTest {
 
     @Autowired

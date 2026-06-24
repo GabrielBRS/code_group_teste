@@ -1,9 +1,40 @@
-# Perfil de teste.
+# =====================================================================
+# Perfil de TESTE  (ativado por @ActiveProfiles("test"))
 #
-# Os testes desta base sao unitarios e baseados em Mockito (sem contexto
-# Spring e sem banco de dados), portanto nenhuma configuracao de datasource
-# e necessaria aqui. Este arquivo existe apenas para fixar o perfil "test"
-# e desativar componentes como o DataSeeder.
+# Banco: H2 em memoria em MODE=PostgreSQL -- identico ao dev -- para que o
+# Flyway rode o V1__init_schema.sql (Postgres-flavored) e os slices @DataJpaTest
+# validem o MESMO schema que vai para producao.
+#
+# Diferenca para o dev: este perfil NAO carrega o seed (db/seed). Cada teste
+# comeca com as tabelas vazias, o que torna as assertivas previsiveis.
+#
+# Os testes Mockito puros (controllers e services) NAO sobem contexto Spring e
+# ignoram tudo isto. Quem usa este perfil sao os testes de repositorio
+# (@DataJpaTest + @ActiveProfiles("test") + @AutoConfigureTestDatabase(NONE)).
+# =====================================================================
 spring:
+  datasource:
+    url: jdbc:h2:mem:codegroup-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate            # Flyway e dono do schema; Hibernate so confere
+    database-platform: org.hibernate.dialect.H2Dialect
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration    # apenas o schema (V1), SEM o seed (db/seed)
   main:
     banner-mode: off
+
+logging:
+  level:
+    org.hibernate.SQL: warn
+    org.flywaydb: warn
