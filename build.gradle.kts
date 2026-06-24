@@ -21,6 +21,13 @@ repositories {
 
 extra["springdocVersion"] = "3.0.3"
 
+dependencyManagement {
+    imports {
+        mavenBom("org.testcontainers:testcontainers-bom:1.20.6")
+    }
+}
+
+
 dependencies {
     // Web / REST
     implementation("org.springframework.boot:spring-boot-starter-web")
@@ -47,59 +54,70 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-}
 
-tasks.withType<Test> {
-    useJUnitPlatform()
-    finalizedBy(tasks.jacocoTestReport)
-}
+    // Testcontainers: Integração com Spring Boot (habilita o @ServiceConnection)
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
 
-tasks.jacocoTestReport {
-    dependsOn(tasks.test)
-    reports {
-        xml.required.set(true)
-        html.required.set(true)
+    // Testcontainers: Módulo core e ciclo de vida do JUnit Jupiter (@Testcontainers, @Container)
+    testImplementation("org.testcontainers:junit-jupiter")
+
+    // Testcontainers: Imagem e drivers nativos para PostgreSQL
+    testImplementation("org.testcontainers:postgresql")
+
+    implementation("org.springframework.boot:spring-boot-starter-jdbc") // fix do @ServiceConnection no Boot 4
+
+    tasks.withType<Test> {
+        useJUnitPlatform()
+        finalizedBy(tasks.jacocoTestReport)
     }
-    // Foco da cobertura: regras de negocio (service + domain).
-    classDirectories.setFrom(
-        files(classDirectories.files.map {
-            fileTree(it) {
-                include(
-                    "**/service/**",
-                    "**/domain/**"
-                )
-            }
-        })
-    )
-}
 
-tasks.jacocoTestCoverageVerification {
-    violationRules {
-        rule {
-            element = "BUNDLE"
-            limit {
-                counter = "LINE"
-                minimum = "0.70".toBigDecimal()
+    tasks.jacocoTestReport {
+        dependsOn(tasks.test)
+        reports {
+            xml.required.set(true)
+            html.required.set(true)
+        }
+        // Foco da cobertura: regras de negocio (service + domain).
+        classDirectories.setFrom(
+            files(classDirectories.files.map {
+                fileTree(it) {
+                    include(
+                        "**/service/**",
+                        "**/domain/**"
+                    )
+                }
+            })
+        )
+    }
+
+    tasks.jacocoTestCoverageVerification {
+        violationRules {
+            rule {
+                element = "BUNDLE"
+                limit {
+                    counter = "LINE"
+                    minimum = "0.70".toBigDecimal()
+                }
             }
         }
+        // O alvo da verificacao sao as regras de negocio: a camada de servico e a
+        // maquina de estados de status (domain/enums). As entidades JPA, por serem
+        // basicamente holders de dados (getters/setters), ficam fora do limite,
+        // embora apareçam no relatorio de cobertura abaixo para visibilidade.
+        classDirectories.setFrom(
+            files(classDirectories.files.map {
+                fileTree(it) {
+                    include("**/service/**", "**/domain/enums/**")
+                }
+            })
+        )
     }
-    // O alvo da verificacao sao as regras de negocio: a camada de servico e a
-    // maquina de estados de status (domain/enums). As entidades JPA, por serem
-    // basicamente holders de dados (getters/setters), ficam fora do limite,
-    // embora apareçam no relatorio de cobertura abaixo para visibilidade.
-    classDirectories.setFrom(
-        files(classDirectories.files.map {
-            fileTree(it) {
-                include("**/service/**", "**/domain/enums/**")
-            }
-        })
-    )
-}
 
-tasks.jacocoTestCoverageVerification {
-    dependsOn(tasks.jacocoTestReport)
-}
+    tasks.jacocoTestCoverageVerification {
+        dependsOn(tasks.jacocoTestReport)
+    }
 
-tasks.check {
-    dependsOn(tasks.jacocoTestCoverageVerification)
+    tasks.check {
+        dependsOn(tasks.jacocoTestCoverageVerification)
+    }
 }
